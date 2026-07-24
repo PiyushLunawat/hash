@@ -18,12 +18,12 @@ export const paths = {
       getHref: () => "",
     },
     drafts: {
-      path: "drafts",
-      getHref: () => "/app/drafts",
+      path: "/drafts",
+      getHref: () => "/drafts",
     },
     draft: {
-      path: "drafts/:draftId",
-      getHref: (id: string) => `/app/drafts/${id}`,
+      path: "/drafts/:draftId",
+      getHref: (id: string) => `/drafts/${id}`,
     },
     play_box: {
       path: "play-box",
