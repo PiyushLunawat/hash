@@ -12,32 +12,44 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "favicon.png"],
+      // Include the real PNG icons so they get copied and precached
+      includeAssets: ["favicon.ico", "favicon.png", "icon-192.png", "icon-512.png"],
       manifest: {
-        name: "hash",
-        short_name: "hash",
-        description: "hash Progressive Web App",
-        theme_color: "#863bff",
-        background_color: "#ffffff",
+        name: "Hash",
+        short_name: "Hash",
+        description: "Hash — notes & drafts",
+        theme_color: "#171717",
+        background_color: "#171717",
         display: "standalone",
-        start_url: "/",
+        start_url: "/drafts",
+        scope: "/",
         icons: [
           {
-            src: "favicon.ico",
+            // Standard icon (any purpose)
+            src: "icon-192.png",
             sizes: "192x192",
-            type: "image/svg+xml",
+            type: "image/png",
             purpose: "any",
           },
           {
-            src: "favicon.png",
+            // Maskable icon for adaptive icon support
+            src: "icon-512.png",
             sizes: "512x512",
-            type: "image/png+xml",
+            type: "image/png",
             purpose: "maskable",
+          },
+          {
+            // Also provide 512 as "any" so Chrome desktop install works
+            src: "icon-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any",
           },
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        // Only precache build output, not dev-dist noise
+        globPatterns: ["**/*.{js,css,html,png,ico,woff2}"],
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.destination === "image",
@@ -66,12 +78,18 @@ export default defineConfig({
       },
       devOptions: {
         enabled: true,
+        // Use "browser" type so the dev SW actually intercepts navigations
+        type: "module",
       },
     }),
-    visualizer({ open: true }),
+    // Only open visualizer during an explicit build, not on every dev start
+    ...(process.env.ANALYZE === "true"
+      ? [visualizer({ open: true, filename: "stats.html" })]
+      : []),
   ],
   server: {
     port: 3000,
+    host: true,
     open: true,
     proxy: {
       "/api": "http://localhost:5000",
@@ -99,7 +117,6 @@ export default defineConfig({
     },
   },
   optimizeDeps: {
-    include: ["lodash-es", "moment"], // Pre-bundle specific heavy dependencies
-    exclude: ["some-large-unneeded-lib"], // Exclude unnecessary packages
+    include: ["lodash-es", "moment"],
   },
 });
