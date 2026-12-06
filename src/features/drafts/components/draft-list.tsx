@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import type { Draft } from "@/types/draft";
+import type { Draft } from "@/types/index";
 
 interface DraftListProps {
   drafts: Draft[];
@@ -59,7 +59,7 @@ export function DraftList({
                 </span>
                 <button
                   className={cn(
-                    "shrink-0 font-mono text-[10px] text-muted-foreground/40 transition-opacity",
+                    "shrink-0 font-mono text-[10px] text-muted-foreground/40 transition-opacity cursor-pointer",
                     "hover:text-destructive focus-visible:outline-none focus-visible:text-destructive",
                     // Desktop: reveal on row hover. Mobile: always visible.
                     "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100",

@@ -1,4 +1,4 @@
-import type { Draft } from "@/types/draft";
+import type { Draft } from "@/types/index";
 
 const STORAGE_KEY = "hash:drafts";
 

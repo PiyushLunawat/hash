@@ -1,7 +1,8 @@
-import { useBulletEditor } from "@/features/drafts/hooks/use-bullet-editor";
+import { useEditor } from "@/features/drafts/hooks/use-editor";
 import { cn } from "@/lib/utils";
-import type { Draft } from "@/types/draft";
-import { useEffect, useRef } from "react";
+import type { Draft } from "@/types/index";
+import { useEffect, useMemo, useRef } from "react";
+import { EditorToolbar } from "./editor-toolbar";
 
 interface DraftEditorProps {
   draft: Draft;
@@ -10,10 +11,6 @@ interface DraftEditorProps {
   onBack?: () => void;
 }
 
-// Bullet prefix only shown on indented lines
-const BULLET_CHARS = ["–", "›", "·", "–", "›", "·"];
-const INDENT_PX = 20;
-
 export function DraftEditor({
   draft,
   onTitleChange,
@@ -21,41 +18,52 @@ export function DraftEditor({
   onBack,
 }: DraftEditorProps) {
   const titleRef = useRef<HTMLInputElement>(null);
-
   const {
-    lines,
-    lineRefs,
-    setFocusIdx,
-    handleKeyDown,
-    handleTouchStart,
-    handleTouchEnd,
+    editorRef,
+    state,
     handleInput,
-  } = useBulletEditor({
-    initialContent: draft.content,
-    onChange: onContentChange,
-  });
+    toggleBold, toggleItalic, toggleUnderline, toggleStrike,
+    alignLeft, alignCenter, alignRight,
+    undo, redo,
+    setHeading, setFontSize,
+    insertLink, toggleCheckbox,
+    refreshState,
+  } = useEditor({ onChange: onContentChange });
 
-  // Focus title on brand-new empty draft
+  // Seed HTML when draft changes (switching between drafts)
+  const prevDraftId = useRef<string | null>(null);
   useEffect(() => {
+    if (!editorRef.current) return;
+    if (prevDraftId.current === draft.id) return;
+    prevDraftId.current = draft.id;
+    editorRef.current.innerHTML = draft.content ?? "";
+    refreshState();
+
     if (!draft.content && !draft.title) {
       titleRef.current?.focus();
     }
-  }, [draft.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [draft.id, draft.content, editorRef, refreshState]);
 
-  const wordCount = draft.content.trim().split(/\s+/).filter(Boolean).length;
-  const charCount = draft.content.length;
+  // Word / char count
+  const { wordCount, charCount } = useMemo(() => {
+    const plain = draft.content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return {
+      wordCount: plain ? plain.split(" ").length : 0,
+      charCount: plain.length,
+    };
+  }, [draft.content]);
 
   return (
-    <div className="flex h-full flex-col">
-      {/* ── Title bar ───────────────────────────────────────────────── */}
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2 md:px-4">
+    <div className="draft-editor flex h-full flex-col overflow-hidden">
+      {/* ── Title bar ─────────────────────────────────────────── */}
+      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2 md:px-4">
         {onBack && (
           <button
             className={cn(
-              "shrink-0 font-mono text-[10px] uppercase tracking-widest md:hidden",
+              "shrink-0 border-r border-border pr-2 mr-1 md:hidden",
+              "font-mono text-[10px] uppercase tracking-widest",
               "text-muted-foreground/60 transition-colors hover:text-foreground active:opacity-60",
               "focus-visible:outline-none",
-              "pr-2 border-r border-border mr-1",
             )}
             onClick={onBack}
             aria-label="Back to drafts list"
@@ -67,8 +75,7 @@ export function DraftEditor({
           ref={titleRef}
           className={cn(
             "min-w-0 flex-1 bg-transparent font-mono text-sm font-semibold tracking-widest uppercase",
-            "text-foreground placeholder:text-muted-foreground/40",
-            "outline-none focus:outline-none",
+            "text-foreground placeholder:text-muted-foreground/40 outline-none",
           )}
           value={draft.title}
           onChange={(e) => onTitleChange(e.target.value)}
@@ -78,71 +85,53 @@ export function DraftEditor({
         />
       </div>
 
-      {/* ── Editor area ─────────────────────────────────────────────── */}
+      {/* ── Toolbar ───────────────────────────────────────────── */}
+      <EditorToolbar
+        state={state}
+        onBold={toggleBold}
+        onItalic={toggleItalic}
+        onUnderline={toggleUnderline}
+        onStrike={toggleStrike}
+        onAlignLeft={alignLeft}
+        onAlignCenter={alignCenter}
+        onAlignRight={alignRight}
+        onUndo={undo}
+        onRedo={redo}
+        onHeading={setHeading}
+        onFontSize={setFontSize}
+        onLink={insertLink}
+        onCheckbox={toggleCheckbox}
+      />
+
+      {/* ── Editable content area ─────────────────────────────── */}
       <div
-        className="flex-1 overflow-y-auto px-3 py-3 md:px-4"
-        onClick={(e) => {
-          // Click on blank space below lines → focus last line
-          if (e.target === e.currentTarget) {
-            setFocusIdx(lines.length - 1);
-          }
-        }}
-      >
-        {lines.map((line, idx) => (
-          <div
-            key={line.id}
-            className="flex min-h-[1.6rem] items-baseline"
-            style={{ paddingLeft: line.indent * INDENT_PX }}
-          >
-            {/* Bullet marker — only shown when indented */}
-            {line.indent > 0 && (
-              <span
-                className="mr-1.5 shrink-0 select-none font-mono text-xs text-muted-foreground/40"
-                aria-hidden="true"
-              >
-                {BULLET_CHARS[(line.indent - 1) % BULLET_CHARS.length]}
-              </span>
-            )}
+        ref={editorRef}
+        contentEditable
+        suppressContentEditableWarning
+        spellCheck={false}
+        aria-label="Draft content"
+        aria-multiline="true"
+        role="textbox"
+        data-placeholder="> start writing..."
+        className={cn(
+          "draft-content min-h-0 flex-1 overflow-y-auto",
+          "px-4 py-4 outline-none",
+          "font-sans text-sm leading-relaxed text-foreground",
+          "caret-foreground",
+          // Placeholder when empty
+          "empty:before:content-[attr(data-placeholder)]",
+          "empty:before:text-muted-foreground/30",
+          "empty:before:pointer-events-none",
+          "empty:before:float-left",
+          "empty:before:h-0",
+        )}
+        onInput={handleInput}
+        onKeyUp={refreshState}
+        onMouseUp={refreshState}
+      />
 
-            {/* The editable line — NO dangerouslySetInnerHTML */}
-            <div
-              ref={(el) => {
-                if (el) {
-                  lineRefs.current.set(line.id, el);
-                  // Set text content only on initial mount of this element
-                  // (avoids caret-reset on every render)
-                  if (el.textContent !== line.text) {
-                    el.textContent = line.text;
-                  }
-                } else {
-                  lineRefs.current.delete(line.id);
-                }
-              }}
-              contentEditable
-              suppressContentEditableWarning
-              spellCheck={false}
-              role="textbox"
-              aria-multiline="false"
-              aria-label={`Line ${idx + 1}`}
-              data-placeholder={idx === 0 && lines.length === 1 ? "> start writing..." : ""}
-              className={cn(
-                "min-w-0 flex-1 font-mono text-sm leading-relaxed text-foreground",
-                "outline-none caret-foreground whitespace-pre-wrap break-words",
-                // Placeholder via CSS on empty first line
-                "empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/30 empty:before:pointer-events-none",
-              )}
-              onInput={(e) => handleInput(e, line.id)}
-              onKeyDown={(e) => handleKeyDown(e, idx)}
-              onTouchStart={(e) => handleTouchStart(e, idx)}
-              onTouchEnd={(e) => handleTouchEnd(e, idx)}
-              onFocus={() => setFocusIdx(idx)}
-            />
-          </div>
-        ))}
-      </div>
-
-      {/* ── Status bar ──────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between border-t border-border px-3 py-1.5 md:px-4">
+      {/* ── Status bar ────────────────────────────────────────── */}
+      <div className="flex shrink-0 items-center justify-between border-t border-border px-3 py-1.5 md:px-4">
         <span className="truncate font-mono text-[10px] uppercase tracking-widest text-muted-foreground/50">
           {draft.title || "UNTITLED"}
         </span>

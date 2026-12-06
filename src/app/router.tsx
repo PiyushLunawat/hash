@@ -1,10 +1,9 @@
-import { paths } from "@/config/paths";
 import { createBrowserRouter } from "react-router-dom";
 import NotFoundPage from "./routes/not-found";
 
 export const router = createBrowserRouter([
   {
-    path: paths.home.path,
+    path: "/",
     lazy: async () => {
       const { default: Component } = await import("./routes/home");
       return { Component };

@@ -1,4 +1,4 @@
-import type { Draft } from "@/types/draft";
+import type { Draft } from "@/types/index";
 import { useCallback, useEffect, useState } from "react";
 import {
     createDraft,
@@ -6,7 +6,7 @@ import {
     loadDrafts,
     saveDrafts,
     updateDraft,
-} from "./store";
+} from "../drafts.storage";
 
 export function useDrafts() {
   const [drafts, setDrafts] = useState<Draft[]>(() => loadDrafts());
