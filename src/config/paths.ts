@@ -1,4 +1,12 @@
 export const paths = {
+  home: {
+    path: "/",
+    getHref: () => "/",
+  },
+  live: {
+    path: "/live",
+    getHref: () => "/live",
+  },
   drafts: {
     root: {
       path: "/drafts",
