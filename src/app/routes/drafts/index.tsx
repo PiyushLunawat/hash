@@ -9,6 +9,8 @@ export default function DraftsPage() {
     drafts,
     activeDraft,
     activeDraftId,
+    loading,
+    error,
     newDraft,
     selectDraft,
     patchDraft,
@@ -25,12 +27,11 @@ export default function DraftsPage() {
     [selectDraft],
   );
 
-  const handleNew = useCallback(() => {
-    newDraft();
+  const handleNew = useCallback(async () => {
+    await newDraft();
     setMobileView("editor");
   }, [newDraft]);
 
-  // Keyboard shortcut: N = new draft (when no input is focused)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (
@@ -39,14 +40,15 @@ export default function DraftsPage() {
         e.ctrlKey ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
-      ) {
-        return;
-      }
-      handleNew();
+      ) return;
+      void handleNew();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleNew]);
+
+  if (loading) return <PageShell><LoadingState /></PageShell>;
+  if (error)   return <PageShell><ErrorState message={error} /></PageShell>;
 
   return (
     <div className="flex h-[100dvh] w-full overflow-hidden bg-background font-mono">
@@ -69,15 +71,42 @@ export default function DraftsPage() {
           <DraftEditor
             draft={activeDraft}
             onTitleChange={(title) => patchDraft(activeDraft.id, { title })}
-            onContentChange={(content) =>
-              patchDraft(activeDraft.id, { content })
-            }
+            onContentChange={(content) => patchDraft(activeDraft.id, { content })}
             onBack={() => setMobileView("list")}
           />
         ) : (
           <EmptyState onNew={handleNew} />
         )}
       </main>
+    </div>
+  );
+}
+
+// ── Small layout helpers ───────────────────────────────────────────────────
+
+function PageShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex h-[100dvh] w-full items-center justify-center bg-background font-mono">
+      {children}
+    </div>
+  );
+}
+
+function LoadingState() {
+  return (
+    <p className="text-xs uppercase tracking-widest text-muted-foreground/50 animate-pulse">
+      LOADING...
+    </p>
+  );
+}
+
+function ErrorState({ message }: { message: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 text-center">
+      <p className="text-xs uppercase tracking-widest text-destructive">
+        ERROR
+      </p>
+      <p className="text-[11px] text-muted-foreground/70 max-w-xs">{message}</p>
     </div>
   );
 }
@@ -90,11 +119,10 @@ function EmptyState({ onNew }: { onNew: () => void }) {
       </p>
       <button
         className={cn(
-          "font-mono text-xs uppercase tracking-widest",
+          "font-mono text-xs uppercase tracking-widest cursor-pointer",
           "border border-border px-4 py-2",
           "text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground",
-          "focus-visible:outline-none focus-visible:border-ring",
-          "active:opacity-60 cursor-pointer",
+          "focus-visible:outline-none focus-visible:border-ring active:opacity-60",
         )}
         onClick={onNew}
       >

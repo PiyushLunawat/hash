@@ -8,11 +8,10 @@ export { useDrafts } from "./hooks/use-drafts";
 export { useEditor } from "./hooks/use-editor";
 export type { EditorState } from "./hooks/use-editor";
 
-// Storage utilities
+// API
 export {
-  loadDrafts,
-  saveDrafts,
-  createDraft,
-  updateDraft,
-  deleteDraft,
-} from "./drafts.storage";
+  fetchDrafts,
+  createDraftApi,
+  updateDraftApi,
+  deleteDraftApi,
+} from "./drafts.api";
