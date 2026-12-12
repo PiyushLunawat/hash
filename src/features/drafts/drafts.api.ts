@@ -1,6 +1,10 @@
 import type { Draft } from "@/types/index";
 
-const BASE = "/api/drafts";
+// In dev, Vite proxies /api to the local server; in production, call the deployed API.
+const API_URL = import.meta.env.PROD
+  ? (import.meta.env.VITE_APP_API_URL as string)
+  : "";
+const BASE = `${API_URL}/api/drafts`;
 
 function headers(): HeadersInit {
   return {

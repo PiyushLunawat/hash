@@ -10,7 +10,8 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && node -e \"require('fs').copyFileSync('dist/index.html','dist/200.html')\" && surge ./dist hash-brown.surge.sh"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",
